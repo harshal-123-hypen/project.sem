@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Attendance Management System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+body{margin:0;font-family:'Inter',sans-serif;background:#f4f6f9}
+
+/* ===== NAVBAR ===== */
+.navbar{
+  height:70px;
+  background:linear-gradient(90deg,#1e40af,#2563eb);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:0 40px;
+  color:white;
+  position:sticky;
+  top:0;
+  box-shadow:0 4px 12px rgba(0,0,0,0.15);
+}
+.nav-left{display:flex;align-items:center;gap:10px}
+.logo{height:40px;width:40px;border-radius:8px}
+.brand-name{font-size:22px;font-weight:700}
+.nav-right a{color:#e0e7ff;margin-left:25px;text-decoration:none;font-weight:600}
+.nav-right a:hover{color:white}
+
+/* ===== CONTAINER ===== */
+.container{max-width:1400px;margin:auto;padding:20px}
+input,select,button{padding:8px;margin:5px}
+button{background:#2563eb;color:white;border:none;cursor:pointer;border-radius:5px}
+button:hover{opacity:.9}
+#clearBtn{background:#dc2626}
+
+table{width:100%;border-collapse:collapse;margin-top:15px;background:white;font-size:13px}
+th,td{border:1px solid #ddd;padding:6px;text-align:center}
+th{background:#2563eb;color:white}
+
+.safe{color:green;font-weight:bold}
+.detained{color:red;font-weight:bold}
+
+@media(max-width:900px){
+  table{font-size:11px}
+  .navbar{flex-direction:column;gap:10px;height:auto;padding:15px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <div class="nav-left">
+    <img src="images.jpg" class="logo">
+    <span class="brand-name">Data Visualizer</span>
+  </div>
+  <div class="nav-right">
+    <a href="finalproject.html">Home</a>
+    <a href="semfeature.html">Features</a>
+   
+  </div>
+</div>
+
+<div class="container">
+
+<h3>Add Student</h3>
+<input type="number" id="studentRoll" placeholder="Roll No">
+<input type="text" id="studentName" placeholder="Name">
+<button onclick="addStudent()">Add</button>
+
+<hr>
+
+<h3>Bulk Attendance (Theory / Practical)</h3>
+<input type="date" id="lectureDate">
+<select id="bulkSubject">
+  <option value="">Subject</option>
+  <option>DBMS</option>
+  <option>OS</option>
+  <option>DSA</option>
+  <option>UHV</option>
+  <option>CES</option>
+  <option>OE</option>
+</select>
+
+<select id="bulkType">
+  <option value="">Type</option>
+  <option value="T">Theory</option>
+  <option value="P">Practical</option>
+</select>
+
+<button onclick="markBulkAttendance()">Bulk Mark</button>
+
+<hr>
+
+<h3>Single Student Attendance</h3>
+<input type="number" id="singleRoll" placeholder="Roll No">
+<select id="singleSubject">
+  <option value="">Subject</option>
+  <option>DBMS</option>
+  <option>OS</option>
+  <option>DSA</option>
+  <option>UHV</option>
+  <option>CES</option>
+  <option>OE</option>
+</select>
+
+<select id="singleType">
+  <option value="">Type</option>
+  <option value="T">Theory</option>
+  <option value="P">Practical</option>
+</select>
+
+<select id="singleStatus">
+  <option value="">Status</option>
+  <option value="present">Present</option>
+  <option value="absent">Absent</option>
+</select>
+
+<button onclick="markSingleAttendance()">Mark Attendance</button>
+
+<hr>
+
+<h3>Excel Upload / Download</h3>
+<input type="file" id="excelFile" accept=".xlsx" onchange="importExcel()">
+<button onclick="exportExcel()">Download Excel</button>
+<button id="clearBtn" onclick="clearAll()">Clear All</button>
+
+<table>
+<thead>
+<tr>
+<th>Roll</th>
+<th>Name</th>
+
+<th>DBMS-T</th><th>DBMS-P</th>
+<th>OS-T</th><th>OS-P</th>
+<th>DSA-T</th><th>DSA-P</th>
+<th>UHV-T</th><th>UHV-P</th>
+<th>CES-T</th><th>CES-P</th>
+<th>OE-T</th><th>OE-P</th>
+
+<th>%</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+
+</div>
+
+<script>
+const SUBJECTS = ["DBMS","OS","DSA","UHV","CES","OE"];
+const TYPES = ["T","P"];
+
+/* ===== Local Storage ===== */
+function getData(key,def=[]){
+  return JSON.parse(localStorage.getItem(key)) || def;
+}
+function setData(key,val){
+  localStorage.setItem(key,JSON.stringify(val));
+}
+
+/* ===== Add Student ===== */
+function addStudent(){
+  const roll=studentRoll.value;
+  const name=studentName.value.trim();
+  if(!roll||!name) return alert("Enter valid data");
+
+  let students=getData("students");
+  if(students.find(s=>s.rollNo==roll)){
+    alert("Roll already exists"); return;
+  }
+
+  students.push({id:Date.now(),rollNo:roll,name});
+  setData("students",students);
+  studentRoll.value=""; studentName.value="";
+  loadTable();
+}
+
+/* ===== Bulk Attendance ===== */
+function markBulkAttendance(){
+  const subject=bulkSubject.value;
+  const type=bulkType.value;
+  const date=lectureDate.value;
+
+  if(!subject||!type||!date)
+    return alert("Select subject, type and date");
+
+  let students=getData("students");
+  let attendance=getData("attendance");
+
+  students.forEach(s=>{
+    attendance.push({
+      student_id:s.id,
+      subject,
+      type,
+      date,
+      status: Math.random()>0.3 ? "present" : "absent"
+    });
+  });
+
+  setData("attendance",attendance);
+  loadTable();
+}
+
+/* ===== Single Student Attendance ===== */
+function markSingleAttendance(){
+  const roll = singleRoll.value;
+  const subject = singleSubject.value;
+  const type = singleType.value;
+  const status = singleStatus.value;
+  const date = lectureDate.value;
+
+  if(!roll||!subject||!type||!status||!date){
+    alert("Fill all fields"); return;
+  }
+
+  let students=getData("students");
+  let attendance=getData("attendance");
+
+  const student = students.find(s=>s.rollNo==roll);
+  if(!student){ alert("Student not found"); return; }
+
+  attendance.push({
+    student_id: student.id,
+    subject,
+    type,
+    date,
+    status
+  });
+
+  setData("attendance",attendance);
+  loadTable();
+  alert("Attendance marked successfully ✅");
+
+  singleRoll.value="";
+  singleSubject.value="";
+  singleType.value="";
+  singleStatus.value="";
+}
+
+/* ===== Load Table ===== */
+function loadTable(){
+  const students=getData("students");
+  const attendance=getData("attendance");
+  const tbody=document.getElementById("tbody");
+  tbody.innerHTML="";
+
+  students.forEach(s=>{
+    let totalPresent=0, totalLectures=0;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${s.rollNo}</td><td>${s.name}</td>`;
+
+    SUBJECTS.forEach(sub=>{
+      TYPES.forEach(tp=>{
+        const subData = attendance.filter(a =>
+          a.student_id===s.id &&
+          a.subject===sub &&
+          a.type===tp
+        );
+
+        const present = subData.filter(a=>a.status==="present").length;
+        const lectures = subData.length;
+
+        tr.innerHTML += `<td>${present}/${lectures}</td>`;
+        totalPresent += present;
+        totalLectures += lectures;
+      });
+    });
+
+    const percent = totalLectures
+      ? Math.round((totalPresent/totalLectures)*100)
+      : 0;
+
+    const status = percent < 75
+      ? "<span class='detained'>DETained</span>"
+      : "<span class='safe'>SAFE</span>";
+
+    tr.innerHTML += `<td>${percent}%</td><td>${status}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ===== Export Excel ===== */
+function exportExcel(){
+  const students=getData("students");
+  const attendance=getData("attendance");
+
+  let sheetData = [
+    ["Roll","Name","Subject","Type","Date","Status"]
+  ];
+
+  attendance.forEach(a=>{
+    const s = students.find(x=>x.id===a.student_id);
+    if(s){
+      sheetData.push([
+        s.rollNo,
+        s.name,
+        a.subject,
+        a.type,
+        a.date,
+        a.status
+      ]);
+    }
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(sheetData);
+  XLSX.utils.book_append_sheet(wb, ws, "Attendance");
+  XLSX.writeFile(wb, "attendance.xlsx");
+}
+
+/* ===== Import Excel ===== */
+function importExcel(){
+  const file = excelFile.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data,{type:"array"});
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet,{header:1});
+
+    let students=[], attendance=[];
+
+    rows.slice(1).forEach(r=>{
+      if(r.length < 6) return;
+      const [roll,name,subject,type,date,status] = r;
+
+      let student = students.find(s=>s.rollNo==roll);
+      if(!student){
+        student = {id:Date.now()+Math.random(),rollNo:roll,name};
+        students.push(student);
+      }
+
+      attendance.push({
+        student_id: student.id,
+        subject,
+        type,
+        date,
+        status
+      });
+    });
+
+    setData("students",students);
+    setData("attendance",attendance);
+    loadTable();
+    alert("Excel Imported Successfully ✅");
+  };
+
+  reader.readAsArrayBuffer(file);
+}
+
+/* ===== Clear All ===== */
+function clearAll(){
+  if(confirm("Delete all data?")){
+    localStorage.removeItem("students");
+    localStorage.removeItem("attendance");
+    loadTable();
+  }
+}
+
+/* ===== Init ===== */
+lectureDate.value = new Date().toISOString().slice(0,10);
+loadTable();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Student CGPA Graph System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Chart JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Excel Library -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+body{margin:0;background:#f2f2f2;font-family:Arial,sans-serif}
+
+/* NAVBAR */
+.navbar{
+  background:linear-gradient(90deg,royalblue,#27408b);
+  padding:10px 15px;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  color:white;
+  font-size:18px;
+  font-weight:bold;
+  margin-right:25px;
+}
+.logo{height:36px;width:36px;margin-right:8px}
+.navbar a{
+  color:white;
+  text-decoration:none;
+  margin-right:15px;
+  font-size:15px;
+  font-weight:bold;
+}
+.navbar a:hover{text-decoration:underline}
+
+/* SECTIONS */
+.section{display:none}
+.section.active{display:block}
+
+/* CONTAINER */
+.container{
+  max-width:950px;
+  margin:20px auto;
+  background:white;
+  padding:15px;
+  border:1px solid #ccc;
+}
+h2{text-align:center;color:royalblue}
+
+/* FORM */
+.row{
+  display:flex;
+  gap:8px;
+  justify-content:center;
+  margin-bottom:10px;
+  flex-wrap:wrap;
+}
+input{
+  padding:7px;
+  width:180px;
+  border:1px solid #999;
+}
+button{
+  padding:7px 14px;
+  border:none;
+  background:royalblue;
+  color:white;
+  cursor:pointer;
+}
+button:hover{background:#27408b}
+#count{text-align:center;font-size:14px;margin:8px}
+
+/* GRAPH */
+.chart-box{width:100%;height:350px}
+canvas{background:#fff}
+
+/* MOBILE */
+@media(max-width:600px){
+  .brand{font-size:15px}
+  .navbar a{font-size:14px}
+  input,button{width:100%}
+  .chart-box{height:280px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <div class="brand">
+    <img class="logo" src="images.jpg">
+    Data Visualizer
+  </div>
+  <a href="finalproject.html" onclick="showSection('home')">Home</a>
+  <a href="semfeature.html" onclick="showSection('features')">Features</a>
+</div>
+
+<!-- HOME -->
+<div class="section active" id="home">
+<div class="container">
+
+<h2>Student CGPA Graph System</h2>
+
+<div class="row">
+  <input type="text" id="name" placeholder="Student Name">
+  <input type="number" id="cgpa" placeholder="CGPA" step="0.01">
+  <button onclick="addStudent()">Add</button>
+</div>
+
+<div class="row">
+  <input type="file" id="fileInput" accept=".xlsx">
+  <button onclick="importExcel()">Import Excel</button>
+</div>
+
+<div class="row">
+  <button onclick="generateGraph()">Generate Graph</button>
+  <button onclick="exportExcel()">Export Excel</button>
+  <button onclick="downloadGraph()">Download Graph</button>
+  <button onclick="clearAll()">Clear All</button>
+</div>
+
+<p id="count">Total Students: 0</p>
+
+<div class="chart-box">
+  <canvas id="myChart"></canvas>
+</div>
+
+</div>
+</div>
+
+<!-- FEATURES -->
+<div class="section" id="features">
+<div class="container">
+<h2>Features</h2>
+<ul>
+  <li>Add student CGPA manually</li>
+  <li>Import Excel file (.xlsx)</li>
+  <li>Data auto saved (LocalStorage)</li>
+  <li>Auto reload after refresh</li>
+  <li>Export Excel file</li>
+  <li>Download graph image</li>
+  <li>Clear all data manually</li>
+  <li>Mobile + Laptop responsive</li>
+</ul>
+</div>
+</div>
+
+<script>
+let studentNames=[],cgpaValues=[],chart;
+
+/* ================= LOAD SAVED DATA ================= */
+window.onload = function(){
+  const names = JSON.parse(localStorage.getItem("studentNames"));
+  const cgpa  = JSON.parse(localStorage.getItem("cgpaValues"));
+
+  if(names && cgpa){
+    studentNames = names;
+    cgpaValues   = cgpa;
+    updateCount();
+    generateGraph();
+  }
+};
+
+/* ================= SAVE DATA ================= */
+function saveData(){
+  localStorage.setItem("studentNames", JSON.stringify(studentNames));
+  localStorage.setItem("cgpaValues", JSON.stringify(cgpaValues));
+}
+
+/* NAVIGATION */
+function showSection(id){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+/* ADD STUDENT */
+function addStudent(){
+  let name=document.getElementById("name").value.trim();
+  let cgpa=document.getElementById("cgpa").value;
+  if(name===""||cgpa===""){alert("Enter Name and CGPA");return;}
+
+  studentNames.push(name);
+  cgpaValues.push(parseFloat(cgpa));
+  updateCount();
+  saveData();  // SAVE
+
+  document.getElementById("name").value="";
+  document.getElementById("cgpa").value="";
+}
+
+/* STUDENT COUNT */
+function updateCount(){
+  document.getElementById("count").innerHTML="Total Students: "+studentNames.length;
+}
+
+/* ================= EXCEL IMPORT ================= */
+function importExcel(){
+  const file=document.getElementById("fileInput").files[0];
+  if(!file){alert("Select Excel file");return;}
+
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const data=new Uint8Array(e.target.result);
+    const workbook=XLSX.read(data,{type:'array'});
+    const sheet=workbook.Sheets[workbook.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(sheet,{header:1});
+
+    studentNames=[];
+    cgpaValues=[];
+
+    for(let i=1;i<rows.length;i++){
+      const row=rows[i];
+      if(row.length>=2){
+        studentNames.push(row[0]);
+        cgpaValues.push(parseFloat(row[1]));
+      }
+    }
+
+    updateCount();
+    generateGraph();
+    saveData();  // SAVE
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ================= EXCEL EXPORT ================= */
+function exportExcel(){
+  if(studentNames.length===0){alert("No data");return;}
+
+  const data=[
+    ["Student Name","CGPA"],
+    ...studentNames.map((name,i)=>[name,cgpaValues[i]])
+  ];
+
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  XLSX.utils.book_append_sheet(wb,ws,"CGPA");
+  XLSX.writeFile(wb,"student_cgpa.xlsx");
+}
+
+/* ================= GRAPH ================= */
+function generateGraph(){
+  if(studentNames.length===0){return;}
+  const ctx=document.getElementById("myChart").getContext("2d");
+  if(chart) chart.destroy();
+
+  chart=new Chart(ctx,{
+    type:"line",
+    data:{
+      labels:studentNames,
+      datasets:[{
+        label:"CGPA",
+        data:cgpaValues,
+        tension:0.3,
+        borderWidth:2
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false}
+  });
+}
+
+/* ================= CLEAR ALL ================= */
+function clearAll(){
+  if(confirm("Are you sure you want to delete all data?")){
+    studentNames=[];
+    cgpaValues=[];
+    localStorage.clear();
+    updateCount();
+    if(chart) chart.destroy();
+    alert("All data cleared successfully!");
+  }
+}
+
+/* ================= DOWNLOAD GRAPH ================= */
+function downloadGraph(){
+  if(!chart){alert("Generate graph first");return;}
+  let link=document.createElement("a");
+  link.href=chart.toBase64Image();
+  link.download="cgpa_graph.png";
+  link.click();
+}
+</script>
+
+</body>
+</html>

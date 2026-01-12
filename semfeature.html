@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Features - Data Visualizer</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#f9fafb;color:#333}
+
+/* NAVBAR */
+.navbar{
+  height:70px;
+  width:100%;
+  background:#fff;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:0 40px;
+  border-bottom:1px solid #e5e7eb;
+  position:sticky;
+  top:0;
+  z-index:1000;
+  transition:0.3s;
+}
+.navbar.shrink{height:55px;padding:0 30px;background:#f1f5f9}
+.logo{display:flex;align-items:center;font-weight:700;font-size:24px;color:#1e3a8a}
+.logo img{height:40px;margin-right:10px}
+.nav-links a{margin-left:30px;text-decoration:none;font-weight:500;color:#374151}
+.nav-links a:hover{color:#2563eb}
+.nav-links a.active{color:#2563eb}
+
+/* HERO */
+.hero{
+  text-align:center;
+  padding:80px 20px;
+  background:linear-gradient(to right,#2563eb,#60a5fa);
+  color:white;
+  border-bottom-left-radius:50px;
+  border-bottom-right-radius:50px;
+}
+.hero h2{font-size:2.6rem;margin-bottom:10px;font-weight:700}
+.hero p{font-size:1.1rem;max-width:650px;margin:auto;opacity:0.9}
+
+/* SECTION TITLE */
+.section-title{
+  text-align:center;
+  font-size:2rem;
+  font-weight:600;
+  margin:60px 0 30px;
+  color:#1e3a8a;
+  position:relative;
+  display:inline-block;
+}
+.section-title::after{
+  content:"";
+  position:absolute;
+  left:0;
+  bottom:-10px;
+  width:100%;
+  height:3px;
+  background:#2563eb;
+  border-radius:2px;
+}
+
+/* FEATURES GRID */
+.features{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:25px;
+  max-width:1100px;
+  margin:auto;
+  padding:20px;
+}
+.feature{
+  background:#fff;
+  padding:28px;
+  border-radius:16px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.06);
+  text-align:center;
+  opacity:0;
+  transform:translateY(30px);
+  transition:opacity 0.8s ease, transform 0.8s ease, box-shadow 0.3s;
+}
+.feature.show{opacity:1;transform:translateY(0)}
+.feature h3{font-size:1.3rem;color:#2563eb;margin-bottom:10px}
+.feature p{font-size:0.95rem;color:#555;line-height:1.5}
+.feature:hover{
+  transform:translateY(-5px);
+  box-shadow:0 8px 25px rgba(0,0,0,0.1);
+}
+
+/* FOOTER */
+footer{
+  margin-top:60px;
+  background:#fff;
+  border-top:1px solid #e5e7eb;
+  text-align:center;
+  padding:20px;
+  color:#6b7280;
+  font-size:0.9rem;
+}
+
+/* MOBILE RESPONSIVE */
+@media(max-width:600px){
+
+  .navbar{
+    flex-direction:column;
+    height:auto;
+    padding:10px;
+    gap:8px;
+  }
+
+  .logo{
+    font-size:18px;
+  }
+
+  .logo img{
+    height:32px;
+  }
+
+  .nav-links a{
+    margin-left:15px;
+    font-size:14px;
+  }
+
+  .hero{
+    padding:50px 15px;
+    border-radius:0;
+  }
+
+  .hero h2{
+    font-size:1.7rem;
+  }
+
+  .hero p{
+    font-size:1rem;
+  }
+
+  .features{
+    grid-template-columns:1fr;
+  }
+
+  .feature{
+    padding:20px;
+  }
+
+  footer{
+    font-size:12px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar" id="navbar">
+  <div class="logo">
+    <img src="images.jpg">
+    Data Visualizer
+  </div>
+  <div class="nav-links">
+    <a href="finalproject.html">Home</a>
+    <a href="semfeature.html" class="active">Features</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <h2>Our Features</h2>
+  <p>Discover what makes Data Visualizer powerful and easy to use.</p>
+</section>
+
+<!-- FEATURES -->
+<center><h2 class="section-title">Key Features</h2></center>
+
+<section class="features" id="features">
+
+  <div class="feature">
+    <h3>📊 Interactive Charts</h3>
+    <p>Visualize trends, patterns, and comparisons using dynamic charts.</p>
+  </div>
+
+  <div class="feature">
+    <h3>🎨 Custom Styling</h3>
+    <p>Choose colors, fonts, and layouts that match your brand identity.</p>
+  </div>
+
+  <div class="feature">
+    <h3>⚡ Easy Integration</h3>
+    <p>Import data using CSV files, APIs, and databases easily.</p>
+  </div>
+
+  <div class="feature">
+    <h3>☁️ Cloud Ready</h3>
+    <p>Access dashboards anytime, anywhere with fast performance.</p>
+  </div>
+
+  <div class="feature">
+    <h3>🔒 Secure</h3>
+    <p>Your data is protected using modern security standards.</p>
+  </div>
+
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>&copy; 2026 Data Visualizer. All rights reserved.</p>
+</footer>
+
+<script>
+// Navbar shrink on scroll
+window.addEventListener("scroll", function() {
+  const navbar = document.getElementById("navbar");
+  navbar.classList.toggle("shrink", window.scrollY > 50);
+});
+
+// Reveal features animation
+const features = document.querySelectorAll(".feature");
+window.addEventListener("scroll", revealFeatures);
+
+function revealFeatures() {
+  const trigger = window.innerHeight * 0.85;
+  features.forEach(feature => {
+    const top = feature.getBoundingClientRect().top;
+    if (top < trigger) {
+      feature.classList.add("show");
+    }
+  });
+}
+revealFeatures();
+</script>
+
+</body>
+</html>

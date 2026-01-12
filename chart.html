@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Marks Dashboard - Data Visualizer</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#f9fafb;color:#333}
+
+/* NAVBAR */
+.navbar{
+  height:70px;
+  width:100%;
+  background:#fff;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:0 30px;
+  border-bottom:1px solid #e5e7eb;
+  position:sticky;
+  top:0;
+  z-index:1000;
+}
+.navbar.shrink{height:55px;background:#f1f5f9}
+.logo{display:flex;align-items:center;font-weight:700;font-size:22px;color:#1e3a8a}
+.logo img{height:36px;margin-right:8px}
+.nav-links a{margin-left:20px;text-decoration:none;font-weight:500;color:#374151}
+.nav-links a:hover{color:#2563eb}
+
+/* HERO */
+.hero{
+  text-align:center;
+  padding:70px 20px;
+  background:linear-gradient(to right,#2563eb,#60a5fa);
+  color:white;
+  border-bottom-left-radius:40px;
+  border-bottom-right-radius:40px;
+}
+.hero h1{font-size:2.4rem;margin-bottom:10px}
+.hero p{font-size:1.1rem;opacity:0.9}
+
+/* DASHBOARD */
+.dashboard-container{max-width:1100px;margin:auto;padding:20px}
+.form-div{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-bottom:20px;
+  background:#fff;
+  padding:20px;
+  border-radius:14px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.05);
+}
+input{
+  padding:12px;
+  border-radius:8px;
+  border:1px solid #e5e7eb;
+  font-size:14px;
+  width:200px;
+}
+button{
+  padding:12px 18px;
+  border:none;
+  border-radius:8px;
+  background:linear-gradient(to right,#2563eb,#60a5fa);
+  color:white;
+  cursor:pointer;
+  font-weight:600;
+}
+button:hover{opacity:0.9}
+
+#search{
+  padding:10px;
+  width:320px;
+  margin:0 auto 20px;
+  display:block;
+  border-radius:8px;
+  border:1px solid #e5e7eb;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:#fff;
+  border-radius:12px;
+  overflow:hidden;
+  box-shadow:0 4px 10px rgba(0,0,0,0.05);
+}
+th,td{padding:12px;text-align:center;font-size:15px}
+th{background:#2563eb;color:white}
+tbody tr:hover{background:#eff6ff}
+
+.marks-high{color:#10b981;font-weight:bold}
+.marks-mid{color:#f59e0b;font-weight:bold}
+.marks-low{color:#ef4444;font-weight:bold}
+
+#downloadBtn{
+  display:block;
+  margin:25px auto;
+  background:linear-gradient(to right,#10b981,#059669);
+}
+
+#clearBtn{
+  display:block;
+  margin:10px auto;
+  background:#ef4444;
+}
+
+footer{
+  margin-top:50px;
+  background:#fff;
+  border-top:1px solid #e5e7eb;
+  text-align:center;
+  padding:18px;
+  font-size:13px;
+  color:#6b7280;
+}
+
+@media(max-width:768px){
+  .navbar{flex-direction:column;height:auto;padding:12px}
+  .nav-links{margin-top:5px}
+  .hero h1{font-size:1.8rem}
+  input,button,#search{width:100%}
+  table{display:block;overflow-x:auto}
+}
+</style>
+</head>
+
+<body>
+
+<div class="navbar" id="navbar">
+  <div class="logo">
+    <img src="images.jpg">
+    Data Visualizer
+  </div>
+  <div class="nav-links">
+    <a href="finalproject.html">Home</a>
+    <a href="semfeature.html">Features</a>
+  </div>
+</div>
+
+<section class="hero">
+  <h1>Student Marks Dashboard</h1>
+  <p>Track and visualize student performance easily.</p>
+</section>
+
+<div class="dashboard-container">
+
+  <div class="form-div">
+    <input type="text" id="name" placeholder="Student Name" oninput="validateName(this)">
+    <input type="number" id="marks" placeholder="Marks (0-100)" min="0" max="100">
+    <button onclick="addStudent()">Add Student</button>
+  </div>
+
+  <input type="text" id="search" placeholder="Search Name">
+
+  <!-- Excel Upload -->
+  <input type="file" id="excelUpload" accept=".xlsx" />
+
+  <table id="studentTable">
+    <thead>
+      <tr>
+        <th>Roll No</th>
+        <th>Name</th>
+        <th>Marks</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <button id="downloadBtn" onclick="downloadExcel()">Download Excel</button>
+  <button id="clearBtn" onclick="clearAll()">Clear All</button>
+
+</div>
+
+<footer>
+  © 2026 Data Visualizer
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<script>
+let students = JSON.parse(localStorage.getItem("students")) || [];
+let rollCounter = Number(localStorage.getItem("rollCounter")) || 1;
+
+/* SAVE TO LOCAL STORAGE */
+function saveData(){
+  localStorage.setItem("students", JSON.stringify(students));
+  localStorage.setItem("rollCounter", rollCounter);
+}
+
+/* NAVBAR SHRINK */
+window.addEventListener("scroll",()=>{
+  document.getElementById("navbar")
+  .classList.toggle("shrink",window.scrollY>50);
+});
+
+/* VALIDATE NAME */
+function validateName(input){
+  input.value=input.value.replace(/[0-9]/g,'');
+}
+
+/* ADD STUDENT */
+function addStudent(){
+  const name=document.getElementById("name").value.trim();
+  const marks=Number(document.getElementById("marks").value);
+
+  if(!name || isNaN(marks)){alert("Fill all fields!");return;}
+  if(marks<0||marks>100){alert("Marks must be 0-100");return;}
+
+  students.push({roll:rollCounter++,name,marks});
+  saveData();
+
+  document.getElementById("name").value="";
+  document.getElementById("marks").value="";
+  updateTable();
+}
+
+/* UPDATE TABLE */
+function updateTable(){
+  const tbody=document.querySelector("#studentTable tbody");
+  tbody.innerHTML="";
+  if(students.length===0) return;
+
+  students.sort((a,b)=>b.marks-a.marks);
+  const filter=document.getElementById("search").value.toLowerCase();
+  const filtered=students.filter(s=>s.name.toLowerCase().includes(filter));
+
+  const max=Math.max(...students.map(s=>s.marks));
+  const min=Math.min(...students.map(s=>s.marks));
+
+  filtered.forEach(s=>{
+    let arrow="→",cls="marks-mid";
+    if(s.marks===max){arrow="↑";cls="marks-high";}
+    else if(s.marks===min){arrow="↓";cls="marks-low";}
+
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${s.roll}</td>
+                  <td>${s.name}</td>
+                  <td class="${cls}">${s.marks} ${arrow}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+document.getElementById("search").addEventListener("input",updateTable);
+
+/* EXCEL DOWNLOAD */
+function downloadExcel(){
+  const wsData = [
+    ["Roll No","Name","Marks"],
+    ...students.map(s => [s.roll, s.name, s.marks])
+  ];
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  XLSX.utils.book_append_sheet(wb, ws, "Students");
+  XLSX.writeFile(wb, "Student_Marks.xlsx");
+}
+
+/* EXCEL UPLOAD */
+document.getElementById("excelUpload").addEventListener("change", function(e){
+  const file = e.target.files[0];
+  const reader = new FileReader();
+
+  reader.onload = function(evt){
+    const data = new Uint8Array(evt.target.result);
+    const workbook = XLSX.read(data, {type:'array'});
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, {header:1});
+
+    students = [];
+    rollCounter = 1;
+
+    for(let i=1;i<rows.length;i++){
+      const row = rows[i];
+      if(row.length>=3){
+        students.push({
+          roll: rollCounter++,
+          name: row[1],
+          marks: Number(row[2])
+        });
+      }
+    }
+    saveData();
+    updateTable();
+  };
+
+  reader.readAsArrayBuffer(file);
+});
+
+/* CLEAR ALL */
+function clearAll(){
+  if(confirm("Delete all data?")){
+    students=[];
+    rollCounter=1;
+    localStorage.removeItem("students");
+    localStorage.removeItem("rollCounter");
+    updateTable();
+  }
+}
+
+/* LOAD DATA ON REFRESH */
+updateTable();
+</script>
+
+</body>
+</html>
